@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fútbol IA">
+<meta name="theme-color" content="#060d1a">
+<title>Fútbol IA – Predictor</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060d1a;--card:#0d1a30;--card2:#111f38;--bg3:#0f1f3d;
+  --t2:#8bacc8;--gr:#00e676;--bl:#00b0ff;--or:#ff6d00;
+  --red:#ff1744;--yel:#ffd600;--txt:#e8f4fd;
+}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',sans-serif;min-height:100vh;padding-bottom:60px}
+input[type=number]{-webkit-appearance:none;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+
+/* HEADER */
+header{background:linear-gradient(180deg,#0a1628,#0d1e35);padding:14px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(0,230,118,.15);position:sticky;top:0;z-index:100}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#00e676,#00b0ff);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 15px rgba(0,230,118,.4);flex-shrink:0}
+.logo-txt h1{font-family:monospace;font-size:18px;font-weight:900;background:linear-gradient(90deg,#00e676,#00b0ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-txt p{font-size:10px;color:var(--t2);letter-spacing:2px}
+
+/* MAIN */
+main{padding:18px 14px 0;max-width:480px;margin:0 auto}
+.sec{font-size:10px;letter-spacing:3px;color:var(--gr);margin-bottom:10px;font-weight:700;text-transform:uppercase}
+
+/* CARDS */
+.team-card{border-radius:14px;padding:16px;margin-bottom:14px;position:relative;overflow:hidden}
+.team-card.home{background:var(--card);border:1px solid rgba(0,230,118,.25)}
+.team-card.away{background:var(--card);border:1px solid rgba(0,176,255,.25)}
+.team-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.home::before{background:linear-gradient(90deg,var(--gr),transparent)}
+.away::before{background:linear-gradient(90deg,var(--bl),transparent)}
+.team-lbl{font-size:10px;letter-spacing:2px;font-weight:700;text-transform:uppercase;margin-bottom:12px}
+.home .team-lbl{color:var(--gr)} .away .team-lbl{color:var(--bl)}
+.input-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.ig{display:flex;flex-direction:column;gap:5px}
+.ig label{font-size:10px;color:var(--t2);letter-spacing:1px;text-transform:uppercase}
+.ig input{background:var(--bg3);border:1px solid rgba(255,255,255,.08);border-radius:10px;color:var(--txt);font-family:monospace;font-size:22px;font-weight:700;padding:9px 6px;text-align:center;width:100%;outline:none;transition:border-color .2s}
+.ig input:focus{border-color:var(--gr)}
+.away .ig input:focus{border-color:var(--bl)}
+
+/* BUTTONS */
+.calc-btn{width:100%;padding:16px;background:linear-gradient(135deg,#00e676,#00b0ff);border:none;border-radius:14px;color:#060d1a;font-family:monospace;font-size:13px;font-weight:900;letter-spacing:2px;cursor:pointer;margin-top:8px;box-shadow:0 8px 30px rgba(0,230,118,.35);text-transform:uppercase}
+.reset-btn{width:100%;padding:13px;background:transparent;border:1px solid rgba(0,230,118,.2);border-radius:12px;color:var(--t2);font-size:14px;cursor:pointer;margin-top:4px}
+
+/* ERROR */
+.err{color:var(--red);font-size:13px;text-align:center;margin-bottom:10px;padding:10px;background:rgba(255,23,68,.1);border-radius:10px}
+
+/* DIVIDER */
+hr{border:none;border-top:1px solid rgba(0,230,118,.12);margin:22px 0}
+
+/* RESULTS hidden by default */
+#results{display:none}
+
+/* 1X2 */
+.ox-card{background:var(--card);border:1px solid rgba(0,230,118,.15);border-radius:16px;overflow:hidden;margin-bottom:18px}
+.ox-bar{display:flex;height:8px}
+.ox-cols{display:grid;grid-template-columns:1fr 1fr 1fr}
+.ox-col{padding:16px 8px;text-align:center;border-right:1px solid rgba(255,255,255,.06)}
+.ox-col:last-child{border-right:none}
+.ox-icon{font-size:22px;margin-bottom:6px}
+.ox-pct{font-family:monospace;font-size:24px;font-weight:900;line-height:1}
+.ox-lbl{font-size:9px;color:var(--t2);letter-spacing:1px;margin-top:5px;text-transform:uppercase}
+.ox-sig{font-size:16px;margin-top:6px}
+.ox-fav{padding:10px 16px;background:rgba(0,0,0,.2);border-top:1px solid rgba(255,255,255,.05);font-size:12px;color:var(--t2);text-align:center}
+
+/* AVG GRID */
+.avg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.avg-box{background:var(--card);border-radius:12px;padding:12px 10px;text-align:center}
+.avg-val{font-family:monospace;font-size:22px;font-weight:700;line-height:1;margin-bottom:3px}
+.avg-lbl{font-size:10px;color:var(--t2);letter-spacing:1px;text-transform:uppercase}
+.avg-total{grid-column:1/-1}
+.avg-total .avg-val{font-size:30px}
+
+/* OU TABLE */
+.ou-table{background:var(--card);border:1px solid rgba(0,230,118,.12);border-radius:14px;overflow:hidden;margin-bottom:18px}
+.ou-head{display:grid;grid-template-columns:1.3fr .8fr .5fr .8fr;padding:9px 14px;background:var(--card2);border-bottom:1px solid rgba(255,255,255,.06)}
+.ou-head span{font-size:9px;font-weight:700;letter-spacing:1px;color:var(--t2);text-transform:uppercase;text-align:center}
+.ou-head span:first-child{text-align:left}
+.ou-row{display:grid;grid-template-columns:1.3fr .8fr .5fr .8fr;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);align-items:center}
+.ou-row:last-child{border-bottom:none}
+.ou-name{font-family:monospace;font-size:12px;font-weight:700}
+.ou-pct{text-align:center;font-family:monospace;font-size:13px;font-weight:700}
+.ou-sig{text-align:center;font-size:15px}
+.bar-wrap{height:6px;width:60px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin:0 auto}
+.bar-fill{height:100%;border-radius:3px}
+
+/* LEGEND */
+.legend{display:flex;gap:12px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--t2)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+/* SCORING */
+.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.sc-card{background:var(--card);border-radius:14px;padding:13px}
+.sc-title{font-size:9px;letter-spacing:1.5px;font-weight:700;text-transform:uppercase;margin-bottom:10px}
+.sc-row{display:flex;justify-content:space-between;align-items:center;background:var(--bg3);border-radius:8px;padding:7px 10px;margin-bottom:6px}
+.sc-lbl{font-size:11px;color:var(--t2)}
+.sc-val{font-family:monospace;font-size:13px;font-weight:700}
+
+/* BTTS */
+.btts-card{background:var(--card);border-radius:14px;padding:16px 18px;margin-bottom:18px;display:flex;gap:14px;align-items:center}
+.btts-icon{font-size:38px}
+.btts-head{font-size:10px;letter-spacing:2px;color:var(--t2);margin-bottom:6px;font-weight:700}
+.btts-res{font-family:monospace;font-size:22px;font-weight:900}
+.btts-sub{font-size:12px;color:var(--t2);margin-top:4px}
+
+/* SCORES */
+.score-item{background:var(--card);border:1px solid rgba(0,230,118,.1);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;position:relative;overflow:hidden}
+.score-stripe{position:absolute;left:0;top:0;bottom:0;width:3px}
+.score-rank{font-family:monospace;font-size:11px;color:var(--t2);width:22px}
+.score-result{font-family:monospace;font-size:22px;font-weight:700;flex:1}
+.score-pct{font-family:monospace;font-size:13px;font-weight:700}
+
+/* SUGGESTION */
+.sug-card{background:linear-gradient(135deg,rgba(0,230,118,.07),rgba(0,176,255,.07));border:1px solid rgba(0,230,118,.25);border-radius:14px;padding:18px;margin-bottom:18px}
+.sug-title{font-family:monospace;font-size:10px;letter-spacing:2px;color:var(--gr);margin-bottom:14px;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--card2);border:1px solid rgba(0,230,118,.15);border-radius:24px;padding:7px 12px;margin:3px}
+.chip-lbl{font-size:12px;font-weight:600}
+.chip-pct{font-family:monospace;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px}
+.sug-note{margin-top:12px;font-size:12px;color:var(--t2);line-height:1.6;padding:10px;background:rgba(0,0,0,.25);border-radius:8px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚽</div>
+  <div class="logo-txt">
+    <h1>FÚTBOL IA</h1>
+    <p>PREDICTOR INTELIGENTE</p>
+  </div>
+</header>
+
+<main>
+  <!-- LOCAL -->
+  <div class="sec">📍 Local</div>
+  <div class="team-card home">
+    <div class="team-lbl">🏠 EQUIPO LOCAL</div>
+    <div class="input-row">
+      <div class="ig"><label>Partidos</label><input type="number" id="hG" min="0" inputmode="numeric" placeholder="0"></div>
+      <div class="ig"><label>Goles A</label><input type="number" id="hF" min="0" inputmode="numeric" placeholder="0"></div>
+      <div class="ig"><label>Goles R</label><input type="number" id="hA" min="0" inputmode="numeric" placeholder="0"></div>
+    </div>
+  </div>
+
+  <!-- VISITANTE -->
+  <div class="sec">✈️ Visitante</div>
+  <div class="team-card away">
+    <div class="team-lbl">🚌 EQUIPO VISITANTE</div>
+    <div class="input-row">
+      <div class="ig"><label>Partidos</label><input type="number" id="aG" min="0" inputmode="numeric" placeholder="0"></div>
+      <div class="ig"><label>Goles A</label><input type="number" id="aF" min="0" inputmode="numeric" placeholder="0"></div>
+      <div class="ig"><label>Goles R</label><input type="number" id="aA" min="0" inputmode="numeric" placeholder="0"></div>
+    </div>
+  </div>
+
+  <div id="err" class="err" style="display:none"></div>
+  <button class="calc-btn" onclick="calculate()">⚡ CALCULAR PREDICCIÓN</button>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <hr>
+
+    <!-- 1X2 -->
+    <div class="sec">🏅 Resultado del Partido (1X2)</div>
+    <div class="ox-card">
+      <div class="ox-bar" id="oxBar"></div>
+      <div class="ox-cols" id="oxCols"></div>
+      <div class="ox-fav" id="oxFav"></div>
+    </div>
+
+    <!-- PROMEDIOS -->
+    <div class="sec">📊 Promedios Calculados</div>
+    <div class="avg-grid" id="avgGrid"></div>
+
+    <!-- OVER/UNDER -->
+    <div class="sec">📈 Over / Under</div>
+    <div class="legend">
+      <div class="leg"><span class="dot" style="background:#00e676"></span> ≥65% Confiable</div>
+      <div class="leg"><span class="dot" style="background:#ffd600"></span> 45-64% Regular</div>
+      <div class="leg"><span class="dot" style="background:#ff1744"></span> &lt;45% Poco probable</div>
+    </div>
+    <div class="ou-table">
+      <div class="ou-head">
+        <span style="text-align:left">Mercado</span><span>%</span><span></span><span>Barra</span>
+      </div>
+      <div id="ouRows"></div>
+    </div>
+
+    <!-- INDIVIDUAL -->
+    <div class="sec">🎯 Marcador Individual</div>
+    <div class="sc-grid" id="scGrid"></div>
+
+    <!-- BTTS -->
+    <div class="sec">⚔️ Ambos Marcan (BTTS)</div>
+    <div class="btts-card" id="bttsCard"></div>
+
+    <!-- CORRECT SCORES -->
+    <div class="sec">🏆 Resultados Más Probables</div>
+    <div id="scoresList"></div>
+
+    <hr>
+    <!-- SUGERENCIA -->
+    <div class="sec">💡 Sugerencia de Apuesta</div>
+    <div class="sug-card">
+      <div class="sug-title">🤖 RECOMENDACIÓN IA</div>
+      <div id="betChips"></div>
+      <div class="sug-note" id="betNote"></div>
+    </div>
+
+    <button class="reset-btn" onclick="reset()">🔄 Nueva Predicción</button>
+  </div>
+</main>
+
+<script>
+// ── Poisson ────────────────────────────────────────────────
+function poisson(k, l) {
+  if (l <= 0) return k === 0 ? 1 : 0;
+  let p = Math.pow(l, k) * Math.exp(-l);
+  for (let i = 1; i <= k; i++) p /= i;
+  return p;
+}
+function cdf(max, l) {
+  let s = 0; for (let i = 0; i <= max; i++) s += poisson(i, l); return Math.min(s, 1);
+}
+function calc1X2(lH, lA) {
+  let h=0, d=0, a=0;
+  for (let i=0;i<=10;i++) for (let j=0;j<=10;j++) {
+    const p = poisson(i,lH)*poisson(j,lA);
+    if(i>j) h+=p; else if(i===j) d+=p; else a+=p;
+  }
+  const t=h+d+a; return {home:h/t, draw:d/t, away:a/t};
+}
+
+// ── Helpers ────────────────────────────────────────────────
+function pct(v){ return (v*100).toFixed(1)+'%'; }
+function clr(v){
+  const p=v*100;
+  if(p>=65) return '#00e676'; if(p>=45) return '#ffd600'; return '#ff1744';
+}
+function sig(v){
+  const p=v*100;
+  if(p>=65) return '✅'; if(p>=45) return '⚠️'; return '❌';
+}
+
+// ── Main calc ──────────────────────────────────────────────
+function calculate() {
+  const hg=+document.getElementById('hG').value;
+  const hf=+document.getElementById('hF').value;
+  const ha=+document.getElementById('hA').value;
+  const ag=+document.getElementById('aG').value;
+  const af=+document.getElementById('aF').value;
+  const aa=+document.getElementById('aA').value;
+
+  const errEl = document.getElementById('err');
+  if (!hg||!ag||[hg,hf,ha,ag,af,aa].some(v=>isNaN(v)||v<0)) {
+    errEl.textContent='⚠️ Ingresa todos los datos correctamente (partidos > 0).';
+    errEl.style.display='block'; return;
+  }
+  errEl.style.display='none';
+
+  const hAvgF=hf/hg, hAvgA=ha/hg, aAvgF=af/ag, aAvgA=aa/ag;
+  const expH=(hAvgF+aAvgA)/2, expA=(aAvgF+hAvgA)/2, expT=expH+expA;
+
+  const markets=[
+    {l:'OVER 0.5',  p:1-cdf(0,expT)}, {l:'OVER 1.5',  p:1-cdf(1,expT)},
+    {l:'OVER 2.5',  p:1-cdf(2,expT)}, {l:'OVER 3.5',  p:1-cdf(3,expT)},
+    {l:'UNDER 0.5', p:cdf(0,expT)},   {l:'UNDER 1.5', p:cdf(1,expT)},
+    {l:'UNDER 2.5', p:cdf(2,expT)},   {l:'UNDER 3.5', p:cdf(3,expT)},
+  ];
+
+  const hO05=1-poisson(0,expH), hO15=1-poisson(0,expH)-poisson(1,expH);
+  const aO05=1-poisson(0,expA), aO15=1-poisson(0,expA)-poisson(1,expA);
+  const bttsY=hO05*aO05, bttsN=1-bttsY;
+
+  const ox=calc1X2(expH,expA);
+
+  const scores=[];
+  for(let h=0;h<=6;h++) for(let a=0;a<=6;a++) scores.push({h,a,p:poisson(h,expH)*poisson(a,expA)});
+  scores.sort((a,b)=>b.p-a.p);
+
+  // ── 1X2 ──
+  const cols=[
+    {lbl:'LOCAL',    icon:'🏠', val:ox.home, c:'#00e676'},
+    {lbl:'EMPATE',   icon:'🤝', val:ox.draw, c:'#ffd600'},
+    {lbl:'VISITANTE',icon:'🚌', val:ox.away, c:'#00b0ff'},
+  ];
+  document.getElementById('oxBar').innerHTML = cols.map(x=>
+    `<div style="flex:${x.val};background:${x.c};opacity:.8"></div>`
+  ).join('');
+  document.getElementById('oxCols').innerHTML = cols.map(x=>`
+    <div class="ox-col">
+      <div class="ox-icon">${x.icon}</div>
+      <div class="ox-pct" style="color:${x.c}">${pct(x.val)}</div>
+      <div class="ox-lbl">${x.lbl}</div>
+      <div class="ox-sig">${sig(x.val)}</div>
+    </div>`).join('');
+  const maxOx=Math.max(ox.home,ox.draw,ox.away);
+  const favData=maxOx===ox.home?['LOCAL','#00e676']:maxOx===ox.draw?['EMPATE','#ffd600']:['VISITANTE','#00b0ff'];
+  document.getElementById('oxFav').innerHTML=`🏆 Favorito: <strong style="color:${favData[1]}">${favData[0]}</strong> (${pct(maxOx)})`;
+
+  // ── Promedios ──
+  const avgData=[
+    {val:hAvgF.toFixed(2),lbl:'Local anota',     c:'#00e676'},
+    {val:aAvgF.toFixed(2),lbl:'Visitante anota', c:'#00b0ff'},
+    {val:hAvgA.toFixed(2),lbl:'Local recibe',    c:'#ff6b6b'},
+    {val:aAvgA.toFixed(2),lbl:'Visitante recibe',c:'#ff6b6b'},
+    {val:expH.toFixed(2), lbl:'Esp. Local',      c:'#00b0ff'},
+    {val:expA.toFixed(2), lbl:'Esp. Visitante',  c:'#69f0ae'},
+  ];
+  document.getElementById('avgGrid').innerHTML =
+    avgData.map(x=>`
+      <div class="avg-box" style="border:1px solid ${x.c}22">
+        <div class="avg-val" style="color:${x.c}">${x.val}</div>
+        <div class="avg-lbl">${x.lbl}</div>
+      </div>`).join('') +
+    `<div class="avg-box avg-total" style="border:1px solid rgba(255,109,0,.3)">
+       <div class="avg-val" style="color:#ff6d00">${expT.toFixed(2)}</div>
+       <div class="avg-lbl">⚽ Goles esperados totales</div>
+     </div>`;
+
+  // ── Over/Under ──
+  document.getElementById('ouRows').innerHTML = markets.map(m=>{
+    const c=clr(m.p), w=Math.round(m.p*100);
+    return `<div class="ou-row">
+      <span class="ou-name" style="color:${c}">${m.l}</span>
+      <span class="ou-pct" style="color:${c}">${pct(m.p)}</span>
+      <span class="ou-sig">${sig(m.p)}</span>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${w}%;background:${c}"></div></div>
+    </div>`;
+  }).join('');
+
+  // ── Individual ──
+  document.getElementById('scGrid').innerHTML = `
+    <div class="sc-card" style="border:1px solid rgba(0,230,118,.2)">
+      <div class="sc-title" style="color:#00e676">🏠 Local marca</div>
+      <div class="sc-row"><span class="sc-lbl">Over 0.5</span><span class="sc-val" style="color:${clr(hO05)}">${pct(hO05)}</span></div>
+      <div class="sc-row"><span class="sc-lbl">Over 1.5</span><span class="sc-val" style="color:${clr(hO15)}">${pct(hO15)}</span></div>
+    </div>
+    <div class="sc-card" style="border:1px solid rgba(0,176,255,.2)">
+      <div class="sc-title" style="color:#00b0ff">🚌 Visitante marca</div>
+      <div class="sc-row"><span class="sc-lbl">Over 0.5</span><span class="sc-val" style="color:${clr(aO05)}">${pct(aO05)}</span></div>
+      <div class="sc-row"><span class="sc-lbl">Over 1.5</span><span class="sc-val" style="color:${clr(aO15)}">${pct(aO15)}</span></div>
+    </div>`;
+
+  // ── BTTS ──
+  const bttsYes=bttsY>=0.5, bc=bttsYes?'#00e676':'#ff1744';
+  document.getElementById('bttsCard').style.border=`1px solid ${bc}40`;
+  document.getElementById('bttsCard').innerHTML=`
+    <div class="btts-icon">${bttsYes?'⚽':'🚫'}</div>
+    <div>
+      <div class="btts-head">AMBOS EQUIPOS MARCAN</div>
+      <div class="btts-res" style="color:${bc}">${bttsYes?'SÍ ✅':'NO ❌'}</div>
+      <div class="btts-sub">SÍ: ${pct(bttsY)} · NO: ${pct(bttsN)}</div>
+    </div>`;
+
+  // ── Correct scores ──
+  const medals=['🥇','🥈','🥉','4°','5°'];
+  const stripes=['#ffd600','#90a4ae','#ff8f00','#556070','#3a4a5a'];
+  document.getElementById('scoresList').innerHTML = scores.slice(0,5).map((s,i)=>`
+    <div class="score-item">
+      <div class="score-stripe" style="background:${stripes[i]}"></div>
+      <span class="score-rank">${medals[i]}</span>
+      <span class="score-result">${s.h} - ${s.a}</span>
+      <span class="score-pct" style="color:${clr(s.p*5)}">${pct(s.p)}</span>
+    </div>`).join('');
+
+  // ── Sugerencias ──
+  const sug=[];
+  markets.forEach(m=>{ if(m.p>=0.52) sug.push({l:m.l,p:m.p}); });
+  if(ox.home>=0.52) sug.push({l:'Victoria Local',p:ox.home});
+  if(ox.draw>=0.35) sug.push({l:'Empate',p:ox.draw});
+  if(ox.away>=0.52) sug.push({l:'Victoria Visitante',p:ox.away});
+  if(bttsY>=0.52) sug.push({l:'BTTS: SÍ',p:bttsY});
+  else if(bttsN>=0.65) sug.push({l:'BTTS: NO',p:bttsN});
+  if(hO05>=0.65) sug.push({l:'Local marca +0.5',p:hO05});
+  if(hO15>=0.65) sug.push({l:'Local marca +1.5',p:hO15});
+  if(aO05>=0.65) sug.push({l:'Visit. marca +0.5',p:aO05});
+  if(aO15>=0.65) sug.push({l:'Visit. marca +1.5',p:aO15});
+  sug.sort((a,b)=>b.p-a.p);
+
+  document.getElementById('betChips').innerHTML = sug.slice(0,8).map(s=>{
+    const c=clr(s.p);
+    return `<div class="chip"><span class="chip-lbl">${s.l}</span><span class="chip-pct" style="background:${c}22;color:${c}">${pct(s.p)}</span></div>`;
+  }).join('') || '<span style="color:var(--t2);font-size:13px">Sin apuestas confiables</span>';
+
+  let note='';
+  if(expT<1.5) note=`⚠️ Partido defensivo (${expT.toFixed(2)} goles). Favorece UNDER y resultados cerrados.`;
+  else if(expT>=3) note=`🔥 Partido ofensivo (${expT.toFixed(2)} goles). Favorece OVER y BTTS.`;
+  else note=`⚽ Partido equilibrado (${expT.toFixed(2)} goles). Más probable: ${scores[0].h}-${scores[0].a} (${pct(scores[0].p)}).`;
+  note+=' Esta herramienta es estadística. Apuesta responsablemente.';
+  document.getElementById('betNote').textContent=note;
+
+  const r=document.getElementById('results');
+  r.style.display='block';
+  r.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function reset(){
+  ['hG','hF','hA','aG','aF','aA'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('results').style.display='none';
+  document.getElementById('err').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── PWA Manifest inline ────────────────────────────────────
+const manifest={
+  name:"Fútbol IA",short_name:"FútbolIA",
+  description:"Predictor inteligente de partidos",
+  start_url:"./",display:"standalone",
+  background_color:"#060d1a",theme_color:"#060d1a",
+  icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230a1628'/%3E%3Ctext y='.9em' font-size='80' x='8'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E",sizes:"any",type:"image/svg+xml"}]
+};
+const mb=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+const ml=document.createElement('link');
+ml.rel='manifest'; ml.href=URL.createObjectURL(mb);
+document.head.appendChild(ml);
+
+// ── Service Worker para PWA ────────────────────────────────
+if('serviceWorker' in navigator){
+  const sw=`
+    const C='futbol-ia-v2';
+    self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./'])));self.skipWaiting();});
+    self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));});
+    self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const rc=res.clone();caches.open(C).then(c=>c.put(e.request,rc));return res;}).catch(()=>caches.match('./'))));});
+  `;
+  const sb=new Blob([sw],{type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(sb)).catch(()=>{});
+}
+</script>
+</body>
+</html>
